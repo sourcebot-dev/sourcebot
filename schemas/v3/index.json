@@ -147,7 +147,8 @@
         },
         "models": {
             "type": "array",
-            "description": "Defines a collection of language models that are available to Sourcebot.",
+            "description": "Deprecated. Connect language model providers in Settings → Models instead.",
+            "deprecated": true,
             "items": {
                 "$ref": "./languageModel.json"
             }

@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.3] - 2026-11-30
+
+### Added
+- Added a Models settings page where owners connect a model provider once, and Fast, Balanced and Smart modes that pick the model for Ask, `ask_codebase` and the Wiki.
+- [EE] Added a `get_commit` tool to the MCP server and Ask Sourcebot that returns a commit's full message, author, parents and changed files.
+- [EE] Added a `get_blame` tool to the MCP server and Ask Sourcebot that returns the commit that last changed each line of a file range, passing through the commits listed in `.git-blame-ignore-revs` and following moved code.
+- [EE] Added a `get_line_history` tool to the MCP server and Ask Sourcebot that returns the commits that changed a line range of a file, each with its subject and its change to the range.
+- [EE] Added `get_commit_pull_requests` and `get_pull_request` tools to the MCP server and Ask Sourcebot that return the pull requests GitHub associates with each commit of a batch, and a pull request's details, description and linked issues.
+- Added a **Connect a model** step to owner onboarding, so owners can connect a model provider for Ask before inviting their team.
+- Organization owners on online licenses can now download their deployment's usage report from Settings → License.
+- Added a `perRepoLimit` parameter to the `grep` tool, applied by default to grouped cross-repository searches, so that a few high-volume repositories no longer cause other repositories to be dropped from the results.
+
+### Changed
+- Added a `mode` parameter to the MCP `ask_codebase` tool and a `list_language_model_modes` tool that shows the model behind each mode, replacing its `languageModel` parameter and the `list_language_models` tool.
+- [EE] Moved the Wiki's per-stage model and reasoning effort settings into Settings → Models, where each Wiki stage now picks its own mode, and let the Wiki run on connected model providers.
+- [EE] The `read_file` tool in the MCP server and Ask Sourcebot now reports the commit SHA it read, so a later call can read the same revision of a file even after its branch has moved.
+- Updated the bundled Zoekt version.
+- The `grep` tool's notice for an incomplete result now reports how many matches and repositories were returned, the limit that applied, a lower bound on the matches left out, and whether repositories may be missing, and `limit` must now be a positive integer.
+
+### Deprecated
+- Deprecated the config file's `models` field in favor of connecting language model providers in Settings → Models. Models listed there keep working and show up in Settings → Models as read-only.
+
+### Removed
+- Removed language model setup from `npx setup-sourcebot`, since owners now connect a model provider during onboarding or in **Settings → Models**.
+
+### Fixed
+- Fixed Claude models on Google Vertex AI never using extended thinking or reasoning effort.
+- Fixed GitHub App authentication for GitHub Enterprise Server: an app whose `deploymentHostname` is a GitHub Enterprise Server host now calls that host's API over HTTPS instead of api.github.com.
+- Fixed code search, including the `grep` tool, counting matches in repositories a user cannot access when `PERMISSION_SYNC_ENABLED` is `true` on a license without permission syncing.
+
+### Security
+- Upgraded `next` to `16.4.6`.
+
 ## [6.1.2] - 2026-11-25
 
 ### Added
