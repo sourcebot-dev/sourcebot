@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.4] - 2026-12-05
+
+### Added
+- Service pings now report aggregate active-user counts from Analytics for recent completed UTC periods in place of rolling activity counts.
+
+### Security
+- Upgraded `cross-spawn` to `^7.1.2`.
+- Upgraded `tar` to `7.5.24`.
+
 ## [6.1.3] - 2026-11-30
 
 ### Added
