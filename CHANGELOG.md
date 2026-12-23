@@ -9,6 +9,91 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-23
+
+### Added
+- Added a worker warning when the worker is blocked, or suspended as when its machine sleeps, for 5 seconds or more, naming the jobs that ran meanwhile and which of their locks may have expired.
+- Added a Generate wikis for all repositories switch to the Wiki's configuration page in Settings → Wiki that generates a wiki for every repository, including ones added later, after a confirmation.
+- Added audit events for turning Wiki on or off, changing its settings, choosing which repositories get a wiki, regenerating a wiki, and cancelling a wiki's generation or regeneration, from Settings → Wiki or the MCP server's Wiki tools.
+- Added a Cancel generation button to Settings → Wiki, in place of Regenerate wiki while a repository's scan is queued or running, which stops the scan, keeps the pages it finished, and leaves the next scan to the repository's next index.
+- Added fixes to Wiki pages as soon as Deep Context finds a statement on them that the code contradicts, instead of listing the error in its notes.
+- Added the `search_wiki` tool to MCP and Ask, which links to Wiki pages, and changed Ask and MCP to search a repository's Deep Context ahead of its code instead of reading its Wiki pages.
+- Added Mermaid diagrams to Wiki pages, shown as still images that open full screen, where they can be zoomed and moved.
+- Added a check to Wiki updates that reorganizes the Wiki with a full scan, at most once a week, when an update finds its outline no longer fits the code.
+- Added usage events for each action a reader takes in the Wiki, such as following a citation, opening Deep Context or copying a page's link, which record what the reader did but never the repository, page or text.
+- Added a Regenerate wiki action to each repository in the Wiki settings, which writes a new wiki from scratch, with a new outline, while readers keep the current one, swaps it in once every page is written, and then rewrites that repository's Deep Context.
+- Added Retry scan to the Warning badge on Settings → Wiki when a repository's latest scan failed, which scans it again right away instead of waiting to retry, such as once a model's API key is fixed.
+- Added the progress of a running Wiki scan to the Wiki, which now lists each page as soon as it's written, and to the page shown while a repository's first Wiki is written.
+- [EE] Added MCP tools for workspace owners to read and change the Wiki's settings: `get_wiki_settings`, `update_wiki_settings`, `set_wiki_repositories`, `regenerate_wiki` and `cancel_wiki_regeneration`.
+- [EE] Added a code graph for TypeScript, JavaScript, Python, and Java repositories, a `get_code_relations` tool in the MCP server and Ask Sourcebot to inspect imports, callers, types, inheritance, and JSX renders, and a `codeGraph` summary on `list_repos`.
+- [EE] Added a `get_call_path` tool to the MCP server and Ask Sourcebot that finds shortest call paths between symbols in a repository's code graph, using sure edges by default with optional name-only matching.
+- Added privacy-safe telemetry for background worker job failures, recording only error categories and codes with no source code or user data.
+
+### Changed
+- Updated the bundled Zoekt version.
+- Settings → Models now runs each mode at the middle reasoning effort its model offers instead of an unnamed default, and switches between automatic and manual model choice with a segmented control.
+- The worker now checks connected model providers for new models every day, so automatic model choice moves to new releases without anyone opening Settings → Models.
+- Changed Wiki generation to check each page against the code before saving it, so code excerpts must match the lines they cite, names in backticks must exist in the code, citations move with the code whenever a scan edits a page, and every large area of code gets a system.
+- Changed Wiki scans that run low on their token budget to keep the pages they wrote and leave the rest for the next scan, instead of failing.
+- Changed the Wiki's default modes so discovery and survey use Smart and document generation uses Balanced, since planning the Wiki needs the smartest models more than writing its pages does.
+- Changed the Wiki to size itself to the repository, from a short handbook for a small repository to a longer reference for engineers for a large one, with pages for each system in proportion to its code, with in-depth Deep Context notes beside it that Ask and MCP read and Wiki pages link to, and to regenerate existing Wikis in the new format, keeping each current Wiki until its new one is complete.
+- Changed Wiki updates to run a full scan when the lines changed in a repository's own code since the last full scan come to more than a tenth of its lines and more than 1,000 lines, counting changes across updates and ignoring tests, docs, lockfiles and whitespace, instead of whenever the last full scan was a week old, and to rewrite every page when more than 90% of the files the Wiki cites were deleted.
+- Redesigned Wiki pages with an outline that groups them by system under sections named for the repository's own areas, a list of the source files each page cites, numbered citations of the lines each paragraph relies on that preview the code and open it, a list of the Deep Context that goes deeper on the page, links between related pages, linkable section headings, and links to the previous and next pages.
+- Wiki pages now appear in code search under each repository's managed Wiki repository instead of a `knowledge-base/` folder, so a repository with its own `knowledge-base` folder gets a Wiki instead of being paused.
+- Changed Wiki pages in code search to open in the Wiki tab at the section that matched, and to show as the source repository's Wiki.
+- Changed the Wiki settings pages to look and work like the other settings pages: settings appear once Wiki is on, each repository has its code host icon, a Regenerate wiki button, and a status badge beside its name that opens the error when a scan fails, the table sorts by name or by when each wiki was last updated, its Name column can be dragged wider to show long repository names, Add repository adds repositories from a search, the repository editor shows which wikis saving generates or removes, the Generate now button is gone since a wiki updates each time its repository is indexed, and token usage for each repository's latest run opens in a dialog from its actions menu.
+- Changed Wiki scans to stop within seconds when the Wiki is turned off or the repository is deselected, instead of running to the end.
+- Changed turning off Wiki in Settings → Wiki, or a license that stops including Wiki, to hide every wiki, its pages in search and its Deep Context from Ask and MCP until Wiki is back on, without deleting them, where generated pages used to stay searchable.
+- Changed the Wiki to update a repository's wiki each time Sourcebot indexes the repository, hourly by default, and removed its Scan mode and Refresh interval settings. Scans update the pages whose code changed and switch to a full scan when one is due, and Regenerate wiki still rewrites a repository's wiki from scratch.
+- Updated the CodeMirror language package for Tcl to version 1.0.14.
+- CVE remediation now uses the shared batch size unless a manual run specifies a limit.
+
+### Fixed
+- Fixed repository syncing, file browsing, and git history failing when git's `safe.bareRepository` setting is `explicit`.
+- Fixed a worker that lost an execution lock, such as after a Redis failover, working on for up to a minute while retrying the lock thousands of times a second; its job is now told to stop when an extension finds the lock gone, normally within 10 seconds, or when its lease runs out if extensions keep failing.
+- Fixed Ask and MCP agents missing Deep Context when they narrowed a code search of a repository, or of the repositories chosen for a chat, to a folder or file type, and told them where Deep Context notes are and how to read them.
+- Fixed Ask and Wiki citation parsing slowing down on an unclosed `@file:{` reference, which took time that grew with the square of the text after it.
+- Fixed Deep Context keeping the notes of systems the Wiki dropped whenever a Wiki fix landed during its run, and counting systems the token budget never reached as failed.
+- Fixed `grep` and `glob` searches of every branch (`ref: "*"`) labeling each result with `*`, which `read_file` can't read, where they now name the branch the file was found on.
+- Fixed `grep` and `glob` reporting no files for a Wiki repository, or for a Deep Context repository while Wiki is turned off, where they now refuse it with the same explanation as `read_file`.
+- Fixed agent skill syncing reading files from Wiki and Deep Context repositories while Wiki is turned off.
+- Fixed Wiki pages opening at the top when you return to them with the browser's Back button, such as after opening a cited file, instead of where you were reading.
+- Fixed Wiki scans saving pages whose code blocks or diagrams don't close, such as after an edit leaves text after a closing fence, by sending those pages back to be repaired.
+- Fixed Wiki pages left for a later update keeping line ranges that newer commits had moved.
+- Fixed Wiki pages and Deep Context turning citations and page references written inside code blocks or inline code into links, and listing files cited only there among a page's source files.
+- Fixed Deep Context links to Wiki sections whose headings use formatting, such as emphasis, HTML entities or citations, not opening the page at the section.
+- Fixed a Wiki page's Deep Context list staying greyed out, with no count, when its note fails to load, which now says it couldn't load and offers Retry.
+- Fixed links to a page's Deep Context showing Page not found once a Wiki update merges or deletes the page, which now open the note for the page's system.
+- Fixed Wiki page checks reading a line such as ```js``` as the start of a code block, and a ``` line inside a ~~~ block as the end of it.
+- Fixed Wiki generation's code search finding nothing for patterns that use `\d`, and on some systems `\w` or `\b`, which it now reads as Perl-compatible regular expressions, as code search does.
+- Fixed Wiki pages squeezing their content into a narrow strip at the right while they load.
+- Fixed Wiki updates turning into full rewrites when cited files were only moved, or changed only in whitespace.
+- Fixed Wiki updates spending tokens on planning and on rewriting the wiki's overview when no page needs to change, such as after commits that only touch tests or docs.
+- Fixed older `knowledge-base/` links still opening Wiki pages, with their raw files, blame and history, after the license stopped including Wiki.
+- Fixed a Wiki update failing when the model errored after a page was already accepted, and stopped page writers from making an extra model call once their page is accepted.
+- Fixed Wiki pages that showed their file path instead of their title, or an old copy of the page above the new one: pages now always begin with their title, and pages that don't are fixed on the next Wiki update.
+- Fixed Wiki updates and Deep Context retrying work that keeps failing on every scan, each time with a new token budget, so they now wait an hour before trying again, doubling up to a day, unless the pages or settings change.
+- Fixed saving Wiki settings while an owner turned Wiki off turning it back on, and turning Wiki on or off undoing settings saved at the same moment.
+- Fixed Wiki pages and Deep Context numbering their sources out of reading order when a line of citations follows a table or code block, which gave the paragraph above the block a higher number than the sources inside it.
+- Prevented vulnerability triage from reopening fixed issues when the scanned Sourcebot image is behind the main branch.
+- Fixed built-in Ask Sourcebot tools failing on OpenAI and Azure OpenAI Responses API models by disabling strict tool schema mode for those providers.
+
+### Security
+- Changed Wiki scans to read and cite only the repository a wiki documents, so a wiki never shows code from another repository that its readers may not be able to see.
+- Restricted new repository and index directories created by the backend to the service account and its group.
+- Upgraded `engine.io` to `6.6.13`, `ws` to `8.23.1`.
+- Upgraded `dompurify` to `3.5.1`.
+- Upgraded `tar` to `8.1.5`.
+- Upgraded `protobufjs` to `7.6.6`.
+- Upgraded `glob` to `14.0.9`.
+- Upgraded `minimatch` to `11.0.13`, `glob` to `14.0.9`, `sucrase` to `3.35.1`.
+- Upgraded `semver` to `^7.8.6`.
+- Upgraded `vite` to `^8.4.4`.
+- Pin claude-code-action to v1.0.298 and download-artifact to v4.3.0 for CVE-2026-47751 and GHSA-cxww-7g56-2vh6.
+- Upgraded `jsdom` to `^27.0.1`, `parse5` to `8.1.1`.
+- Upgraded `es-toolkit` to `1.54.0`.
+- Upgraded `hono` to `4.13.28`.
+
 ## [6.1.4] - 2026-12-05
 
 ### Added
